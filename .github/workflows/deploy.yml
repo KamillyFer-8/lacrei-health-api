@@ -1,0 +1,71 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        type: choice
+        options: [promote-production, rollback-staging, rollback-production]
+        required: true
+      version:
+        description: Commit SHA currently verified in staging (promotion only)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: lacrei-deploy
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    if: >-
+      vars.LACREI_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: [self-hosted, linux, lacrei-deploy]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_run'
+        with:
+          name: lacrei-image-${{ github.event.workflow_run.head_sha }}
+          path: ${{ runner.temp }}/lacrei-release-${{ github.run_id }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Deploy verified image to staging
+        if: github.event_name == 'workflow_run'
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          ARCHIVE: ${{ runner.temp }}/lacrei-release-${{ github.run_id }}/lacrei-image.tar.gz
+        run: |
+          docker load --input "$ARCHIVE"
+          rm -- "$ARCHIVE"
+          bash deploy/release.sh stage staging "$RELEASE_SHA"
+      - name: Promote or restore a release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          OPERATION: ${{ inputs.operation }}
+          RELEASE_SHA: ${{ inputs.version }}
+        run: |
+          case "$OPERATION" in
+            promote-production) bash deploy/release.sh promote production "$RELEASE_SHA" ;;
+            rollback-staging) bash deploy/release.sh rollback staging ;;
+            rollback-production) bash deploy/release.sh rollback production ;;
+            *) exit 2 ;;
+          esac

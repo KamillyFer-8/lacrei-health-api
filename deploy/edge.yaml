@@ -1,0 +1,38 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      STAGING_SITE: ${STAGING_SITE:?Set STAGING_SITE}
+      PRODUCTION_SITE: ${PRODUCTION_SITE:?Set PRODUCTION_SITE}
+      ACME_MODE: ${ACME_MODE:?Set ACME_MODE}
+    ports:
+      - "${EDGE_BIND:-127.0.0.1}:${EDGE_HTTP_PORT:-8080}:80"
+      - "${EDGE_BIND:-127.0.0.1}:${EDGE_HTTPS_PORT:-8443}:443"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - staging
+      - production
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+configs:
+  caddyfile:
+    file: ./Caddyfile
+networks:
+  staging:
+    external: true
+    name: lacrei-edge-staging
+  production:
+    external: true
+    name: lacrei-edge-production
+volumes:
+  caddy_data:
+  caddy_config:

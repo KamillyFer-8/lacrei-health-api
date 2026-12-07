@@ -1,0 +1,11 @@
+.git
+.github
+.venv
+.env*
+__pycache__
+**/__pycache__
+.ruff_cache
+.coverage*
+docs
+staticfiles
+deploy/state

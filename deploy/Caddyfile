@@ -1,0 +1,17 @@
+(internal_tls) {
+    tls internal
+}
+
+(public_tls) {
+    encode gzip
+}
+
+{$STAGING_SITE} {
+    import {$ACME_MODE}
+    reverse_proxy api-staging:8000
+}
+
+{$PRODUCTION_SITE} {
+    import {$ACME_MODE}
+    reverse_proxy api-production:8000
+}

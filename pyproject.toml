@@ -1,0 +1,38 @@
+[project]
+name = "lacrei-health-api"
+version = "0.1.0"
+description = "Implementação independente do desafio técnico back-end da Lacrei Saúde"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16,<4",
+    "djangorestframework-simplejwt>=5.5,<6",
+    "django-cors-headers>=4.7,<5",
+    "drf-spectacular[sidecar]>=0.28,<1",
+    "whitenoise>=6.9,<7",
+    "psycopg[binary]>=3.2,<4",
+    "python-dotenv>=1,<2",
+    "gunicorn>=23,<27; sys_platform != 'win32'",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+ruff = ">=0.11,<1"
+coverage = ">=7.8,<8"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*", "*/tests/*", "*/test*.py"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true

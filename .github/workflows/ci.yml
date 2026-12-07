@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DJANGO_ENV: test
+      DJANGO_SECRET_KEY: ci-only-disposable-key-with-sufficient-length-for-tests
+      POSTGRES_DB: lacrei
+      POSTGRES_USER: lacrei
+      POSTGRES_PASSWORD: ci-only
+      POSTGRES_HOST: 127.0.0.1
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: lacrei
+          POSTGRES_USER: lacrei
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lacrei -d lacrei"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install dependencies
+        run: |
+          pip install 'poetry==2.5.2'
+          poetry check --lock
+          poetry sync --no-interaction
+      - name: Verify style
+        run: |
+          poetry run ruff check .
+          poetry run ruff format --check .
+      - name: Verify database, tests and OpenAPI
+        run: |
+          poetry run python manage.py makemigrations --check --dry-run
+          poetry run python manage.py migrate --noinput
+          poetry run coverage run manage.py test
+          poetry run coverage report --fail-under=70
+          poetry run python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml
+      - name: Build release image
+        run: docker build --tag "lacrei-health-api:$GITHUB_SHA" .
+      - name: Archive verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LACREI_DEPLOY_ENABLED == 'true'
+        run: docker save "lacrei-health-api:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/lacrei-image.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LACREI_DEPLOY_ENABLED == 'true'
+        with:
+          name: lacrei-image-${{ github.sha }}
+          path: ${{ runner.temp }}/lacrei-image.tar.gz
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

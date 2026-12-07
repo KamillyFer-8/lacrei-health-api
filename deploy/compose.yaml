@@ -1,0 +1,39 @@
+services:
+  api:
+    image: ${LACREI_IMAGE:?Set LACREI_IMAGE}
+    env_file: ${LACREI_ENV_FILE:?Set LACREI_ENV_FILE}
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+    networks:
+      default:
+      edge:
+        aliases:
+          - api-${LACREI_ENVIRONMENT:?Set LACREI_ENVIRONMENT}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: &logs
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+  db:
+    image: postgres:17
+    env_file: ${LACREI_ENV_FILE:?Set LACREI_ENV_FILE}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    logging: *logs
+networks:
+  edge:
+    external: true
+    name: lacrei-edge-${LACREI_ENVIRONMENT}
+volumes:
+  db_data:
