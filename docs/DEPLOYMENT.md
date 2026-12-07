@@ -56,6 +56,8 @@ Se os requisitos forem confirmados, use uma EC2 x86_64 elegível com AMI Linux e
 
 Inicie o proxy com os nomes DNS públicos, `ACME_MODE=public_tls`, `EDGE_BIND=0.0.0.0`, `EDGE_HTTP_PORT=80` e `EDGE_HTTPS_PORT=443`. O Caddy obtém certificados públicos quando os domínios e portas estão acessíveis. Use somente dados fictícios. A implantação local usa a CA interna do Caddy.
 
+A janela da demonstração AWS é de 14 dias a partir da confirmação de que staging e produção estão publicados e passam nas verificações externas. Registre a data de publicação validada e a data de encerramento então. O prazo é operacional e não configura encerramento automático.
+
 Ao encerrar a demonstração AWS, desative o workflow e remova o runner. Com autorização para remover os recursos, encerre a EC2, verifique e remova volumes, snapshots e IPs reservados dedicados à demonstração e remova os registros DNS. Confira os recursos remanescentes e o painel de cobrança da conta.
 
 [Planos AWS](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) · [Elegibilidade EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html) · [Segurança de runners](https://docs.github.com/en/actions/reference/security/secure-use)
