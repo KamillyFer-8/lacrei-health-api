@@ -163,7 +163,7 @@ lacrei-health-api/
 
 ### Clonando o repositório
 
-O repositório é privado. Use uma conta GitHub com permissão de acesso.
+O repositório é público e pode ser clonado sem autenticação.
 
 ```bash
 git clone https://github.com/KamillyFer-8/lacrei-health-api.git

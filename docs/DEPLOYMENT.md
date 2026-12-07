@@ -42,17 +42,19 @@ O smoke test de cada release consulta saúde com PostgreSQL, schema, Swagger e a
 
 ## GitHub Actions
 
+O repositório está público. O runner dedicado à EC2 foi desvinculado e o deploy automático está desativado. Os ambientes já publicados continuam em execução, e o CI usa runners hospedados pelo GitHub.
+
 Em pull requests e pushes para `main` ou `feature/*`, `ci.yml` usa runner hospedado para verificar lock, Ruff, formatação, migrações, APITestCase no PostgreSQL, cobertura e OpenAPI antes de construir a imagem. Em push aprovado para `main`, com `LACREI_DEPLOY_ENABLED=true`, a imagem marcada pelo SHA segue como artefato por um dia. Configure o GitHub Free sem excedentes pagos e confira a cota de armazenamento e minutos antes de ativar a transferência.
 
 O workflow de deploy aceita apenas um CI bem-sucedido disparado por push para `main` do próprio repositório. O runner baixa o artefato da execução correspondente, importa a imagem e executa migrações, health check e smoke test em staging. A promoção manual parte de `main`, recebe o SHA completo e compara o ID local da imagem com a versão atual validada em staging. Ambos os ambientes usam o mesmo ID. A concorrência do Actions e o lock do host evitam alterações simultâneas.
 
-O runner Linux de deploy fica na instância e conecta ao GitHub por saída HTTPS. Registre-o no repositório privado, com rótulo `lacrei-deploy`, para uso exclusivo por mantenedores confiáveis. O acesso ao Docker equivale a privilégios administrativos no host. Defina `LACREI_STATE_DIR=/srv/lacrei/state` no ambiente do serviço do runner e garanta que essa pasta tenha permissões restritas e exista fora do checkout. Mantenha acesso de gravação a `main` restrito. O CI de pull requests usa somente runner hospedado.
+Na configuração validada originalmente, o runner Linux de deploy conectava ao GitHub por HTTPS e era registrado somente no repositório enquanto privado, com o rótulo `lacrei-deploy`. O acesso ao Docker equivale a privilégios administrativos no host. O serviço usava `LACREI_STATE_DIR=/srv/lacrei/state` em uma pasta restrita fora do checkout.
 
 ## AWS e custo
 
 Antes do provisionamento, o CloudShell confirmou Free Account Plan ativo, US$ 100,00 de créditos disponíveis e expiração em 18/02/2027. O console indicou elegibilidade para a AMI Amazon Linux 2023 x86_64 e a `t3.small` em São Paulo. A instância usa 8 GiB de gp3 criptografado, um IPv4 público, IMDSv2 e créditos de CPU em modo Standard. A estimativa de tabela é de aproximadamente US$ 14 em créditos em 14 dias, sem incluir tráfego. A conta permaneceu no plano gratuito. O GitHub Actions tem orçamento de US$ 0,00 com bloqueio de excedentes.
 
-A EC2 `i-0afd8783365ae46d4` em `sa-east-1` usa os nomes `staging.18-231-166-223.sslip.io` e `production.18-231-166-223.sslip.io`. O grupo de segurança aceita HTTPS e HTTP para redirecionamento e ACME. A porta SSH recebe conexões somente do IP da estação administrativa. O PostgreSQL, o Gunicorn e o Docker permanecem nas redes internas. O runner `lacrei-ec2-sao-paulo` pertence apenas ao repositório privado.
+A EC2 em `sa-east-1` usa os nomes `staging.18-231-166-223.sslip.io` e `production.18-231-166-223.sslip.io`. O grupo de segurança aceita HTTPS e HTTP para redirecionamento e ACME. A porta SSH recebe conexões somente do IP da estação administrativa. O PostgreSQL, o Gunicorn e o Docker permanecem nas redes internas.
 
 Inicie o proxy com os nomes DNS públicos, `ACME_MODE=public_tls`, `EDGE_BIND=0.0.0.0`, `EDGE_HTTP_PORT=80` e `EDGE_HTTPS_PORT=443`. O Caddy obtém certificados públicos quando os domínios e portas estão acessíveis. Use somente dados fictícios. A implantação local usa a CA interna do Caddy.
 
