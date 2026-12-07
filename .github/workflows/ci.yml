@@ -59,7 +59,9 @@ jobs:
           poetry run coverage report --fail-under=70
           poetry run python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml
       - name: Build release image
-        run: docker build --tag "lacrei-health-api:$GITHUB_SHA" .
+        run: >-
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --tag "lacrei-health-api:$GITHUB_SHA" .
       - name: Archive verified image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LACREI_DEPLOY_ENABLED == 'true'
         run: docker save "lacrei-health-api:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/lacrei-image.tar.gz"

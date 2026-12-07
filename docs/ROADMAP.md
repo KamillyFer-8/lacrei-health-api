@@ -49,16 +49,16 @@ As quatro páginas da proposta foram lidas, incluindo a tabela de aceite da pág
 | TEC04 | Poetry e lockfile | Obrigatório | 2 | Implementado e validado | Poetry 2.5.2 e check do lock |
 | TEC05 | PostgreSQL | Obrigatório | 2 | Implementado e validado | Migrações em cluster nativo isolado e no Compose |
 | TEC06 | Docker e imagem da aplicação | Obrigatório | 2 | Implementado e validado | Docker Desktop, hello-world e build da aplicação |
-| TEC07 | GitHub Actions | Obrigatório | 7 | Implementado, pendente de validação | Workflows de CI e deploy, sem execução remota |
+| TEC07 | GitHub Actions | Obrigatório | 7 | Implementado e validado | CI remoto aprovado no repositório privado |
 | TEC08 | Ruff | Obrigatório | 2 | Implementado e validado | Lint e formatação aprovados |
 | TEST01 | Uso de APITestCase | Obrigatório | 6 | Implementado e validado | Suite com PostgreSQL |
 | TEST02 | Cobertura mínima de 70% | Obrigatório | 6 | Implementado e validado | 98% com Coverage.py |
 | TEST03 | Testes do CRUD de profissionais | Obrigatório | 3 | Implementado e validado | apps/professionals/tests.py |
 | TEST04 | Testes do CRUD de consultas | Obrigatório | 3 | Implementado e validado | apps/appointments/tests.py |
 | TEST05 | Testes de erros, dados inválidos e ausentes | Obrigatório | 6 | Implementado e validado | APITestCase dos CRUDs, autenticação e mock |
-| CI01 | Pipeline de lint | Obrigatório | 7 | Implementado, pendente de validação | Ruff passou localmente. Workflow sem execução remota |
-| CI02 | Pipeline de testes | Obrigatório | 7 | Implementado, pendente de validação | 24 testes passaram localmente. Workflow sem execução remota |
-| CI03 | Pipeline de build | Obrigatório | 7 | Implementado, pendente de validação | Build local aprovado. Workflow sem execução remota |
+| CI01 | Pipeline de lint | Obrigatório | 7 | Implementado e validado | Ruff e formatação passaram no CI remoto |
+| CI02 | Pipeline de testes | Obrigatório | 7 | Implementado e validado | APITestCase com PostgreSQL e cobertura mínima passaram no CI remoto |
+| CI03 | Pipeline de build | Obrigatório | 7 | Implementado e validado | Build Docker aprovado no CI remoto |
 | CI04 | Deploy automatizado | Opcional | 7 | Implementado, pendente de validação | Script de release testado localmente. Workflow sem execução remota |
 | INF01 | Staging na AWS | Opcional | 7 | Bloqueado por dependência externa | Conta elegível e autorização de publicação pendentes |
 | INF02 | Produção demonstrativa na AWS | Opcional | 7 | Bloqueado por dependência externa | Conta elegível e autorização de publicação pendentes |
@@ -115,4 +115,4 @@ Os testes de contrato usam APITestCase com PostgreSQL. A demonstração Asaas us
 - O build da imagem, o lançamento dos containers, a promoção local e o rollback em staging foram executados. O PostgreSQL dos dois ambientes ficou saudável.
 - O smoke test externo de staging obteve e renovou JWT, cadastrou profissional e consulta, filtrou pelo profissional, recebeu HTTP 201 com split simulado e verificou HTTP 409 antes da exclusão da consulta.
 - O actionlint validou os dois workflows localmente, com o rótulo personalizado do runner declarado em `.github/actionlint.yaml`.
-- Nenhum recurso pago foi contratado. Os workflows permanecem sem execução remota, e os dois ambientes rodam localmente.
+- A primeira execução do CI passou no repositório privado, com o bloqueio de excedentes do GitHub Actions em US$ 0,00. O deploy estava desativado nessa execução inicial.
