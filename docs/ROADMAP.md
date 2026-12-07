@@ -59,9 +59,9 @@ As quatro páginas da proposta foram lidas, incluindo a tabela de aceite da pág
 | CI01 | Pipeline de lint | Obrigatório | 7 | Implementado e validado | Ruff e formatação passaram no CI remoto |
 | CI02 | Pipeline de testes | Obrigatório | 7 | Implementado e validado | APITestCase com PostgreSQL e cobertura mínima passaram no CI remoto |
 | CI03 | Pipeline de build | Obrigatório | 7 | Implementado e validado | Build Docker aprovado no CI remoto |
-| CI04 | Deploy automatizado | Opcional | 7 | Implementado, pendente de validação | Script de release testado localmente. Workflow sem execução remota |
-| INF01 | Staging na AWS | Opcional | 7 | Bloqueado por dependência externa | Conta elegível e autorização de publicação pendentes |
-| INF02 | Produção demonstrativa na AWS | Opcional | 7 | Bloqueado por dependência externa | Conta elegível e autorização de publicação pendentes |
+| CI04 | Deploy automatizado | Opcional | 7 | Implementado e validado | Deploy pelo Actions, promoção da imagem testada e rollback na EC2 |
+| INF01 | Staging na AWS | Opcional | 7 | Implementado e validado | Health check HTTPS e teste funcional em staging público |
+| INF02 | Produção demonstrativa na AWS | Opcional | 7 | Implementado e validado | Health check HTTPS e ID idêntico ao aprovado em staging |
 | INF03 | Compose, rede, volume e banco | Obrigatório | 2 | Implementado e validado | Migrações e health check no Compose |
 | DOC01 | README completo | Obrigatório | 8 | Implementado e validado | README com arquitetura, setup e operação |
 | DOC02 | Setup sem Docker | Obrigatório | 8 | Implementado e validado | Poetry, Django e migrações no PostgreSQL nativo isolado |
@@ -76,7 +76,7 @@ As quatro páginas da proposta foram lidas, incluindo a tabela de aceite da pág
 | DOC11 | Registro das melhorias propostas | Obrigatório | 8 | Implementado e validado | DEVELOPMENT.md |
 | BON01 | Mock de split Asaas | Bônus | 5 | Implementado e validado | Quatro testes da cobrança e do split |
 | BON02 | Swagger e OpenAPI | Bônus | 6 | Implementado e validado | Schema sem avisos e testes da documentação |
-| BON03 | Demonstração de rollback da imagem estável | Bônus | 7 | Implementado e validado | Staging restaurou o mesmo ID original e repetiu as verificações |
+| BON03 | Demonstração de rollback da imagem estável | Bônus | 7 | Implementado e validado | Staging local e staging AWS restauraram o ID estável e passaram no smoke test |
 
 ## Arquitetura e modelagem
 
@@ -116,3 +116,9 @@ Os testes de contrato usam APITestCase com PostgreSQL. A demonstração Asaas us
 - O smoke test externo de staging obteve e renovou JWT, cadastrou profissional e consulta, filtrou pelo profissional, recebeu HTTP 201 com split simulado e verificou HTTP 409 antes da exclusão da consulta.
 - O actionlint validou os dois workflows localmente, com o rótulo personalizado do runner declarado em `.github/actionlint.yaml`.
 - A primeira execução do CI passou no repositório privado, com o bloqueio de excedentes do GitHub Actions em US$ 0,00. O deploy estava desativado nessa execução inicial.
+
+## Auditoria AWS
+
+- Staging e produção demonstrativa foram publicados via Caddy na EC2 em São Paulo. O Actions fez upload da imagem do CI, ativou staging e promoveu o mesmo ID para produção.
+- O rollback manual do Actions restaurou a imagem anterior somente em staging. Os IDs dos dois containers foram verificados via SSH autenticado.
+- A configuração foi criada no Free Account Plan com créditos, sem upgrade ou contratação de serviços pagos. A janela demonstrativa termina em 21/12/2026.

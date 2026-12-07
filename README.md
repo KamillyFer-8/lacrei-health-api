@@ -82,4 +82,6 @@ Na auditoria local, 24 testes passaram com PostgreSQL e a cobertura de código d
 
 O CI executa lint, formatação, testes, cobertura, validação OpenAPI e build Docker. O fluxo de release usa a mesma imagem validada em staging para produção e restaura a imagem estável anterior caso seja necessário. Consulte [implantação e rollback](docs/DEPLOYMENT.md) para executar o fluxo e ver a situação da AWS.
 
+A demonstração AWS está prevista até **21/12/2026**. [Swagger de staging](https://staging.18-231-166-223.sslip.io/api/docs/) · [Swagger de produção demonstrativa](https://production.18-231-166-223.sslip.io/api/docs/)
+
 Consulte o [roteiro e evidências](docs/ROADMAP.md), a [demonstração Asaas](docs/ASAAS.md) e as [decisões e limitações](docs/DEVELOPMENT.md).

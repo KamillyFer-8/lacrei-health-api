@@ -11,6 +11,8 @@
 - O OpenAPI avisou que `DictField` isolado não era uma resposta reconhecida. A documentação passou a usar um objeto OpenAPI de propriedades livres para erros de validação. O teste de Swagger também expôs a ausência do backend de templates, habilitado para renderizar o HTML da documentação.
 - O curl com Schannel reportou status de revogação desconhecido para o certificado interno do Caddy. A verificação local foi repetida com a CA exportada e revogação em modo melhor esforço. A validação da cadeia e do hostname permaneceu ativa.
 - O actionlint inicialmente apontou o rótulo personalizado do runner. A configuração do linter passou a declarar o rótulo `lacrei-deploy`, e os dois workflows passaram na análise estática.
+- Na AWS, um teste funcional em staging coincidiu com a recriação do container e recebeu HTTP 502. Após o status saudável da nova versão, JWT, filtro e split passaram via HTTPS. As trocas de versão na topologia demonstrativa podem produzir uma breve indisponibilidade.
+- O GitHub Actions executou com sucesso e emitiu aviso sobre ações que declaram Node.js 20 e foram executadas com Node.js 24. Atualizar as ações oficiais para versões que declarem Node.js 24 é uma melhoria de manutenção.
 
 ## Limitações e melhorias
 

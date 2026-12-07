@@ -50,13 +50,15 @@ O runner Linux de deploy fica na instância e conecta ao GitHub por saída HTTPS
 
 ## AWS e custo
 
-A elegibilidade da conta permanece pendente. A AWS descreve o Free Account Plan com limite de seis meses ou esgotamento dos créditos, o que ocorrer primeiro. Antes de qualquer provisionamento, confirme no console a modalidade exata, saldo, data de expiração e elegibilidade regional da combinação de EC2, AMI, EBS, IPv4 e tráfego. Evite operações que promovem a conta para plano pago, como ingresso em AWS Organizations. Interrompa o fluxo se a ausência de cobranças ou a autorização para publicar ainda estiver pendente.
+Antes do provisionamento, o CloudShell confirmou Free Account Plan ativo, US$ 100,00 de créditos disponíveis e expiração em 18/02/2027. O console indicou elegibilidade para a AMI Amazon Linux 2023 x86_64 e a `t3.small` em São Paulo. A instância usa 8 GiB de gp3 criptografado, um IPv4 público, IMDSv2 e créditos de CPU em modo Standard. A estimativa de tabela é de aproximadamente US$ 14 em créditos em 14 dias, sem incluir tráfego. A conta permaneceu no plano gratuito. O GitHub Actions tem orçamento de US$ 0,00 com bloqueio de excedentes.
 
-Se os requisitos forem confirmados, use uma EC2 x86_64 elegível com AMI Linux e EBS enxuto. Instale Docker Engine e Compose, prepare o runner privado e mantenha os arquivos restritos no host. Permita HTTPS e HTTP apenas para redirecionamento e ACME. Restrinja acesso administrativo ao IP autorizado e mantenha as portas do banco, Gunicorn e Docker fechadas. Configure dois nomes DNS gratuitos, se disponíveis, e valide a resolução para a instância. Configure os nomes reais em `DJANGO_ALLOWED_HOSTS`.
+A EC2 `i-0afd8783365ae46d4` em `sa-east-1` usa os nomes `staging.18-231-166-223.sslip.io` e `production.18-231-166-223.sslip.io`. O grupo de segurança aceita HTTPS e HTTP para redirecionamento e ACME. A porta SSH recebe conexões somente do IP da estação administrativa. O PostgreSQL, o Gunicorn e o Docker permanecem nas redes internas. O runner `lacrei-ec2-sao-paulo` pertence apenas ao repositório privado.
 
 Inicie o proxy com os nomes DNS públicos, `ACME_MODE=public_tls`, `EDGE_BIND=0.0.0.0`, `EDGE_HTTP_PORT=80` e `EDGE_HTTPS_PORT=443`. O Caddy obtém certificados públicos quando os domínios e portas estão acessíveis. Use somente dados fictícios. A implantação local usa a CA interna do Caddy.
 
 A janela da demonstração AWS é de 14 dias a partir da confirmação de que staging e produção estão publicados e passam nas verificações externas. Registre a data de publicação validada e a data de encerramento então. O prazo é operacional e não configura encerramento automático.
+
+Publicação validada em **07/12/2026**. Encerramento previsto em **21/12/2026**, no horário de Fortaleza.
 
 Ao encerrar a demonstração AWS, desative o workflow e remova o runner. Com autorização para remover os recursos, encerre a EC2, verifique e remova volumes, snapshots e IPs reservados dedicados à demonstração e remova os registros DNS. Confira os recursos remanescentes e o painel de cobrança da conta.
 
@@ -77,3 +79,10 @@ Se uma interrupção abrupta deixar o diretório `release.lock`, confirme que ne
 ## Evidência da demonstração local
 
 No primeiro release, staging e produção usaram a imagem `sha256:43a661e99dc48f47fc5c6cbbccd030b8667f580115420702e6beb2b446a071b6`. Uma segunda imagem de teste, com rótulo de revisão diferente, foi ativada apenas em staging. O rollback restaurou exatamente o ID original, manteve produção na mesma imagem e passou nos smoke tests. A tabela de verificação externa confirmou HTTP 200 em `/health/`, `/api/docs/` e no bundle do Swagger nos dois hosts HTTPS locais.
+
+## Evidência da demonstração AWS
+
+- O CI remoto aprovou Ruff, formatação, migrações, testes no PostgreSQL, cobertura, OpenAPI e build. [Execução do CI](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47871817937)
+- A imagem do commit `8af42de` passou em staging e foi promovida a produção sem reconstrução. Em ambos os ambientes, o ID inspecionado foi `sha256:b9601afaf2c37016dd31bab344d4724e22ac2b2cd54d0088b2110950c1a0ae36`. [Staging](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872148473) · [Produção](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872392840)
+- O rollback em staging restaurou `sha256:91e664cd8be61b72f6fef56bff41b9e7552b04c41535b56afdb8e5e877b53893` e deixou produção no ID promovido. Após a demonstração, a versão atual voltou a staging. [Rollback](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872621464)
+- A verificação HTTPS externa confirmou saúde e Swagger em staging e produção. O teste funcional em staging emitiu e renovou JWT, criou profissional e consulta fictícios, verificou o filtro e validou o split pendente. Os dados do teste foram removidos.
