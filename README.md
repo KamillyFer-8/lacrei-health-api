@@ -17,11 +17,13 @@ O projeto contempla segurança de APIs, integridade referencial, autenticação 
 
 ## Demonstração
 
+A demonstração abre com **35 testes aprovados e 98% de cobertura**, verificados localmente com PostgreSQL.
+
 ![Demonstração da Lacrei Saúde API](docs/assets/demo.gif)
 
 A demonstração foi gravada no Swagger de uma instância local, com Docker Compose e PostgreSQL isolado. Ela apresenta o cadastro de um profissional, a criação de uma consulta, a busca pelo ID do profissional e o split simulado pelo mock Asaas.
 
-O fluxo gravado usa uma única conta autenticada. O quadro final apresenta os resultados da suíte atual.
+O fluxo gravado usa uma única conta autenticada.
 
 ### Ambientes AWS
 

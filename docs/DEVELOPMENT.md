@@ -20,7 +20,7 @@ A política de propriedade desta revisão é demonstrativa. O JWT original auten
 
 A migration aditiva usa uma FK nullable com `PROTECT`. Usuários com profissionais vinculados não podem ser excluídos sem tratar os relacionamentos. O operador só deve atribuir um profissional legado após verificar a relação com a conta autorizada. Faça a atribuição em manutenção, registre o responsável e confira quais consultas herdarão o acesso. O teste de migração preserva ID, dados do profissional e vínculo do agendamento.
 
-O GIF preserva a demonstração com uma conta autenticada. O quadro final registra os 35 testes aprovados e os 98% de cobertura verificados localmente com PostgreSQL.
+O GIF preserva a demonstração com uma conta autenticada. Os quadros de abertura e encerramento registram os 35 testes aprovados e os 98% de cobertura verificados localmente com PostgreSQL.
 
 O Docker Desktop não estava disponível nesta revisão. O build usou Docker Engine e Compose temporários no WSL. O primeiro daemon falhou pela ausência de `iptables`. A validação prosseguiu com os binários e extensões extraídos em uma pasta temporária.
 
