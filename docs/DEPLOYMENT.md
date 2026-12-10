@@ -44,9 +44,9 @@ O smoke test de cada release consulta saúde com PostgreSQL, schema, Swagger e a
 
 O repositório está público. O runner dedicado à EC2 foi desvinculado e o deploy automático está desativado. Os ambientes já publicados continuam em execução, e o CI usa runners hospedados pelo GitHub.
 
-Em pull requests e pushes para `main` ou `feature/*`, `ci.yml` usa runner hospedado para verificar lock, Ruff, formatação, migrações, APITestCase no PostgreSQL, cobertura e OpenAPI antes de construir a imagem. Em push aprovado para `main`, com `LACREI_DEPLOY_ENABLED=true`, a imagem marcada pelo SHA segue como artefato por um dia. Configure o GitHub Free sem excedentes pagos e confira a cota de armazenamento e minutos antes de ativar a transferência.
+Em pull requests e pushes para `main` ou `feature/*`, `ci.yml` usa runner hospedado para verificar lock, Ruff, formatação, migrações, APITestCase no PostgreSQL, cobertura e OpenAPI antes de construir a imagem. Para publicação manual, `LACREI_RELEASE_ARTIFACT_ENABLED=true` disponibiliza a imagem do push em `main` como artefato por um dia. Mantenha `LACREI_DEPLOY_ENABLED=false` no repositório público. Configure o GitHub Free sem excedentes pagos e confira a cota de armazenamento e minutos antes de ativar a transferência.
 
-O workflow de deploy aceita apenas um CI bem-sucedido disparado por push para `main` do próprio repositório. O runner baixa o artefato da execução correspondente, importa a imagem e executa migrações, health check e smoke test em staging. A promoção manual parte de `main`, recebe o SHA completo e compara o ID local da imagem com a versão atual validada em staging. Ambos os ambientes usam o mesmo ID. A concorrência do Actions e o lock do host evitam alterações simultâneas.
+O workflow histórico de deploy aceitava apenas um CI bem-sucedido disparado por push para `main` do próprio repositório. O runner baixava o artefato, importava a imagem e executava migrações, health check e smoke test em staging. A promoção comparava o ID local da imagem com a versão validada em staging. A concorrência do Actions e o lock do host evitavam alterações simultâneas.
 
 Na configuração validada originalmente, o runner Linux de deploy conectava ao GitHub por HTTPS e era registrado somente no repositório enquanto privado, com o rótulo `lacrei-deploy`. O acesso ao Docker equivale a privilégios administrativos no host. O serviço usava `LACREI_STATE_DIR=/srv/lacrei/state` em uma pasta restrita fora do checkout.
 
@@ -66,7 +66,19 @@ Ao encerrar a demonstração AWS, desative o workflow e remova o runner. Com aut
 
 [Planos AWS](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html) · [Elegibilidade EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html) · [Segurança de runners](https://docs.github.com/en/actions/reference/security/secure-use)
 
+## Publicação da correção de autorização
+
+Em **10/12/2026**, o GitHub Actions aprovou o commit `aae311668f898a1bc57ffc06c3370eaf3fdfb8aa`. O CI executou Ruff, verificação de formatação, migrações, OpenAPI e **35 testes em PostgreSQL, com 98% de cobertura**, antes de construir a imagem. [Execução do CI](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/48626242681)
+
+A imagem do CI foi transferida via SSH com verificação de integridade. Antes da migração `professionals.0002_healthprofessional_owner`, cada banco recebeu um backup separado em formato personalizado do PostgreSQL, armazenado no volume criptografado da instância. Os dois arquivos passaram pela verificação de leitura com `pg_restore` e receberam SHA-256. As contagens de profissionais e consultas foram conferidas antes e depois da migração.
+
+Staging passou pelos testes funcionais antes da promoção. Os dois ambientes ficaram saudáveis, com HTTPS ativo e a mesma imagem `sha256:811b594664a5b186b7a72ec56c21dd9607f6fe97d3d490d9a23492574a2230f3`. As verificações confirmaram saúde, Swagger, schema, exigência de JWT, emissão e renovação de token, CRUDs com duas contas fictícias, bloqueio de acesso a registros de outra conta e simulação de pagamento. As contas e os dados criados para a validação foram removidos. [Staging](https://staging.18-231-166-223.sslip.io/api/docs/) · [Produção demonstrativa](https://production.18-231-166-223.sslip.io/api/docs/)
+
+Antes da publicação, o console confirmou o Free Account Plan ativo, com **US$ 97,34** de créditos restantes. A publicação usou a EC2 existente, com deploy automático desativado e sem runner dedicado conectado ao repositório.
+
 ## Rollback
+
+Para a correção de autorização, só use imagens que já contenham o isolamento por conta. O primeiro release corrigido deixa a segunda linha do arquivo de estado vazia. Em caso de falha sem uma imagem corrigida disponível, mantenha o ambiente afetado em manutenção até validar a recuperação com a correção.
 
 O arquivo `staging.release` ou `production.release` registra o ID atual na primeira linha e o anterior na segunda. Guarde as duas imagens no host e preserve a configuração externa compatível. Em staging, depois de validar duas imagens:
 

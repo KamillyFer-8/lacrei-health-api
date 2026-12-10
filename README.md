@@ -32,7 +32,7 @@ O fluxo gravado usa uma única conta autenticada. O quadro final apresenta os re
 
 A disponibilidade dos ambientes demonstrativos está prevista até **21/12/2026**, com encerramento manual.
 
-As URLs AWS correspondem à entrega original. A versão com isolamento por proprietário foi validada localmente e aguarda publicação autorizada.
+A versão com isolamento por proprietário foi publicada e validada nos dois ambientes em **10/12/2026**. Os testes por HTTPS confirmaram emissão e renovação de JWT, CRUDs de profissionais e consultas, isolamento entre duas contas e pagamento simulado. [CI aprovado](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/48626242681) · [Evidências da publicação](docs/DEPLOYMENT.md#publicação-da-correção-de-autorização)
 
 Os endpoints de negócio são protegidos por autenticação JWT. A execução local permite criar credenciais próprias e reproduzir todas as funcionalidades.
 

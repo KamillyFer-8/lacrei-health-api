@@ -139,4 +139,4 @@ A linha de base local confirmou 24 testes e 98% de cobertura. A versão aprimora
 
 O Compose construiu a imagem e aplicou a migration em PostgreSQL 17. O smoke test local retornou HTTP 200 para saúde, schema e Swagger e HTTP 401 para a rota de profissionais sem JWT. Em staging local, `release.sh` ativou duas imagens que continham a correção e restaurou o ID da primeira. Os mesmos smoke tests passaram após o rollback.
 
-As verificações remotas acima registram a entrega original. A revisão de autorização ainda está local. O deploy automático continua pausado e o runner privilegiado permanece desvinculado.
+A revisão foi publicada em `main` em **10/12/2026**. O CI remoto aprovou 35 testes e 98% de cobertura. Os backups foram verificados antes da migration e o mesmo ID de imagem passou em staging e produção demonstrativa. O deploy automático continua desativado e o runner privilegiado permanece desvinculado. [CI](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/48626242681) · [Evidências e status dos ambientes](DEPLOYMENT.md#publicação-da-correção-de-autorização)
