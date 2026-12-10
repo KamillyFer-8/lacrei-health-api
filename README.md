@@ -7,9 +7,11 @@
 ![AWS](https://img.shields.io/badge/AWS-Cloud-FF9900?style=flat-square)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?style=flat-square&logo=githubactions&logoColor=white)
 ![Coverage](https://img.shields.io/badge/Coverage-98%25-22C55E?style=flat-square)
-![Tests](https://img.shields.io/badge/Tests-24_passed-22C55E?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-35_passed-22C55E?style=flat-square)
 
 API RESTful para gerenciamento de profissionais da saúde e consultas médicas, desenvolvida como implementação independente do desafio técnico da Lacrei Saúde.
+
+A **autorização em nível de objeto** isola profissionais, consultas e simulações de pagamento por conta. A suíte atual tem **35 testes aprovados e 98% de cobertura**. [Proposta AWS](docs/DEPLOYMENT.md#proposta-de-evolução-para-ecsfargate-e-rds) · [Proposta Asaas](docs/ASAAS.md#proposta-de-integração-real)
 
 O projeto contempla segurança de APIs, integridade referencial, autenticação JWT, testes automatizados, documentação OpenAPI, containerização, CI/CD, implantação na AWS e uma integração demonstrativa com Asaas para split de pagamentos.
 
@@ -18,6 +20,8 @@ O projeto contempla segurança de APIs, integridade referencial, autenticação 
 ![Demonstração da Lacrei Saúde API](docs/assets/demo.gif)
 
 A demonstração foi gravada no Swagger de uma instância local, com Docker Compose e PostgreSQL isolado. Ela apresenta o cadastro de um profissional, a criação de uma consulta, a busca pelo ID do profissional e o split simulado pelo mock Asaas.
+
+O fluxo gravado usa uma única conta autenticada. O quadro final apresenta os resultados da suíte atual.
 
 ### Ambientes AWS
 
@@ -28,13 +32,15 @@ A demonstração foi gravada no Swagger de uma instância local, com Docker Comp
 
 A disponibilidade dos ambientes demonstrativos está prevista até **21/12/2026**, com encerramento manual.
 
+As URLs AWS correspondem à entrega original. A versão com isolamento por proprietário foi validada localmente e aguarda publicação autorizada.
+
 Os endpoints de negócio são protegidos por autenticação JWT. A execução local permite criar credenciais próprias e reproduzir todas as funcionalidades.
 
 ## Resultados
 
 | Indicador | Resultado |
 |---|---|
-| Testes automatizados | 24 aprovados |
+| Testes automatizados | 35 aprovados |
 | Cobertura de código | 98% |
 | Cobertura exigida | 70% |
 | Banco de dados nos testes | PostgreSQL |
@@ -108,9 +114,11 @@ flowchart TD
 ```mermaid
 erDiagram
     HEALTH_PROFESSIONAL ||--o{ APPOINTMENT : possui
+    AUTH_USER |o--o{ HEALTH_PROFESSIONAL : controla
 
     HEALTH_PROFESSIONAL {
         bigint id PK
+        int owner_id FK
         string social_name
         string profession
         string address
@@ -125,6 +133,8 @@ erDiagram
 ```
 
 Um profissional pode possuir múltiplas consultas, enquanto cada consulta está obrigatoriamente vinculada a um profissional.
+
+O profissional criado pela API recebe o usuário autenticado como proprietário. A consulta herda a propriedade do profissional. A coluna é opcional no banco para preservar registros legados.
 
 A tentativa de excluir um profissional com consultas vinculadas retorna HTTP `409 Conflict`, preservando a integridade dos registros relacionados.
 
@@ -374,6 +384,12 @@ Operações de exclusão bem-sucedidas retornam HTTP `204 No Content`, respeitan
 
 ## Segurança
 
+### Autorização por proprietário
+
+A aplicação demonstrativa usa propriedade por conta. Cada usuário lista e manipula somente seus profissionais e as consultas a eles vinculadas, inclusive na simulação de pagamento. Essa política também vale para contas staff e superusuários. Ela descreve a escolha técnica desta demonstração.
+
+O servidor define `owner` na criação e ignora o campo quando enviado pelo cliente. URLs de recursos alheios, legados sem proprietário ou inexistentes retornam `404`. O filtro de consultas devolve uma lista vazia quando não há vínculos visíveis. Profissionais ausentes ou fora do escopo produzem o mesmo erro de validação `400` ao vincular uma consulta. Registros legados permanecem no PostgreSQL à espera de atribuição administrativa autorizada.
+
 A aplicação implementa mecanismos de proteção voltados aos requisitos do desafio:
 
 - Autenticação JWT com expiração de tokens.
@@ -420,10 +436,10 @@ poetry run coverage run manage.py test
 poetry run coverage report --fail-under=70
 ```
 
-Resultado confirmado na gravação da demonstração:
+Resultado da validação local dos aprimoramentos:
 
 ```text
-Testes aprovados: 24
+Testes aprovados: 35
 Cobertura: 98%
 Cobertura mínima exigida: 70%
 ```
@@ -438,6 +454,8 @@ poetry run python manage.py spectacular --validate --fail-on-warn --file openapi
 ```
 
 O pipeline utiliza a cobertura mínima de 70% como critério de validação.
+
+A entrega original tinha 24 testes aprovados e 98% de cobertura. A suíte atual inclui acesso entre duas contas com JWT real e preservação dos dados durante a migration.
 
 ## CI/CD e infraestrutura AWS
 

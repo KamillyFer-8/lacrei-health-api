@@ -6,7 +6,7 @@ from drf_spectacular.utils import (
 )
 from rest_framework import serializers, viewsets
 
-from apps.appointments.models import Appointment
+from apps.appointments.access import OwnedAppointmentMixin
 from apps.appointments.serializers import AppointmentSerializer
 from apps.common.schema import ERROR, STANDARD_ERRORS, VALIDATION_ERROR
 
@@ -55,8 +55,7 @@ APPOINTMENT_WRITE = {
     partial_update=extend_schema(responses=APPOINTMENT_WRITE),
     destroy=extend_schema(responses={204: None, 404: ERROR, **STANDARD_ERRORS}),
 )
-class AppointmentViewSet(viewsets.ModelViewSet):
-    queryset = Appointment.objects.all()
+class AppointmentViewSet(OwnedAppointmentMixin, viewsets.ModelViewSet):
     serializer_class = AppointmentSerializer
 
     def filter_queryset(self, queryset):

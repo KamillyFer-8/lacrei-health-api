@@ -63,10 +63,10 @@ jobs:
           docker build --label "org.opencontainers.image.revision=$GITHUB_SHA"
           --tag "lacrei-health-api:$GITHUB_SHA" .
       - name: Archive verified image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LACREI_DEPLOY_ENABLED == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.LACREI_DEPLOY_ENABLED == 'true' || vars.LACREI_RELEASE_ARTIFACT_ENABLED == 'true')
         run: docker save "lacrei-health-api:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/lacrei-image.tar.gz"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.LACREI_DEPLOY_ENABLED == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (vars.LACREI_DEPLOY_ENABLED == 'true' || vars.LACREI_RELEASE_ARTIFACT_ENABLED == 'true')
         with:
           name: lacrei-image-${{ github.sha }}
           path: ${{ runner.temp }}/lacrei-image.tar.gz

@@ -3,7 +3,7 @@ from rest_framework import generics, status
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
-from apps.appointments.models import Appointment
+from apps.appointments.access import OwnedAppointmentMixin
 from apps.common.schema import ERROR, STANDARD_ERRORS, VALIDATION_ERROR
 from apps.payments.serializers import PaymentRequestSerializer, PaymentResponseSerializer
 from apps.payments.services import GatewayUnavailable, create_appointment_payment
@@ -15,8 +15,7 @@ class PaymentUnavailable(APIException):
     default_code = "payment_gateway_unavailable"
 
 
-class AppointmentPaymentView(generics.GenericAPIView):
-    queryset = Appointment.objects.all()
+class AppointmentPaymentView(OwnedAppointmentMixin, generics.GenericAPIView):
     serializer_class = PaymentRequestSerializer
 
     @extend_schema(

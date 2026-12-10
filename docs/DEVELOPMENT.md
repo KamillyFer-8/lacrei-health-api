@@ -14,6 +14,16 @@
 - Na AWS, um teste funcional em staging coincidiu com a recriação do container e recebeu HTTP 502. Após o status saudável da nova versão, JWT, filtro e split passaram via HTTPS. As trocas de versão na topologia demonstrativa podem produzir uma breve indisponibilidade.
 - O GitHub Actions executou com sucesso e emitiu aviso sobre ações que declaram Node.js 20 e foram executadas com Node.js 24. Atualizar as ações oficiais para versões que declarem Node.js 24 é uma melhoria de manutenção.
 
+## Revisão de autorização
+
+A política de propriedade desta revisão é demonstrativa. O JWT original autenticava a conta, mas as consultas de negócio acessavam querysets globais. Agora, a API define o proprietário no servidor, restringe as consultas por conta e valida a propriedade do profissional antes de vincular um agendamento. Staff e superusuários seguem o mesmo escopo. Os testes de comportamento preservam `force_authenticate` onde ele já era usado. A suíte de integração obtém os tokens pelo endpoint real.
+
+A migration aditiva usa uma FK nullable com `PROTECT`. Usuários com profissionais vinculados não podem ser excluídos sem tratar os relacionamentos. O operador só deve atribuir um profissional legado após verificar a relação com a conta autorizada. Faça a atribuição em manutenção, registre o responsável e confira quais consultas herdarão o acesso. O teste de migração preserva ID, dados do profissional e vínculo do agendamento.
+
+O GIF é um registro da entrega original. O fluxo mostrado permanece válido para uma única conta e as métricas atualizadas aparecem no README.
+
+O Docker Desktop não estava disponível nesta revisão. O build usou Docker Engine e Compose temporários no WSL. O primeiro daemon falhou pela ausência de `iptables`. A validação prosseguiu com os binários e extensões extraídos em uma pasta temporária.
+
 ## Limitações e melhorias
 
 - A limitação de requisições usa cache local por processo. Para escalar o número de workers ou instâncias, avalie um cache compartilhado ou a aplicação dos limites no proxy.

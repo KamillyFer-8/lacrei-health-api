@@ -3,6 +3,7 @@ from drf_spectacular.utils import OpenApiExample, extend_schema, extend_schema_v
 from rest_framework import status, viewsets
 from rest_framework.exceptions import APIException
 
+from apps.common.permissions import IsOwner
 from apps.common.schema import ERROR, STANDARD_ERRORS, VALIDATION_ERROR
 from apps.professionals.models import HealthProfessional
 from apps.professionals.serializers import HealthProfessionalSerializer
@@ -56,6 +57,15 @@ PROFESSIONAL_EXAMPLE = OpenApiExample(
 class HealthProfessionalViewSet(viewsets.ModelViewSet):
     queryset = HealthProfessional.objects.all()
     serializer_class = HealthProfessionalSerializer
+    permission_classes = (IsOwner,)
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user = self.request.user
+        return queryset.filter(owner_id=user.pk) if user.is_authenticated else queryset.none()
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
 
     def perform_destroy(self, instance):
         try:

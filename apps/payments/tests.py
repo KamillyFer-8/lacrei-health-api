@@ -14,8 +14,9 @@ from apps.professionals.tests import PROFESSIONAL
 
 class PaymentTests(APITestCase):
     def setUp(self):
-        self.client.force_authenticate(get_user_model()(pk=1))
-        professional = HealthProfessional.objects.create(**PROFESSIONAL)
+        user = get_user_model().objects.create_user("payment-test")
+        self.client.force_authenticate(user)
+        professional = HealthProfessional.objects.create(owner=user, **PROFESSIONAL)
         self.appointment = Appointment.objects.create(
             professional=professional, scheduled_at=datetime(2026, 12, 8, 14, tzinfo=UTC)
         )

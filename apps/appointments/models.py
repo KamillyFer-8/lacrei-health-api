@@ -11,3 +11,7 @@ class Appointment(models.Model):
 
     class Meta:
         ordering = ("id",)
+
+    @property
+    def owner_id(self):
+        return self.professional.owner_id

@@ -88,3 +88,56 @@ No primeiro release, staging e produção usaram a imagem `sha256:43a661e99dc48f
 - A imagem do commit `8af42de` passou em staging e foi promovida a produção sem reconstrução. Em ambos os ambientes, o ID inspecionado foi `sha256:b9601afaf2c37016dd31bab344d4724e22ac2b2cd54d0088b2110950c1a0ae36`. [Staging](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872148473) · [Produção](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872392840)
 - O rollback em staging restaurou `sha256:91e664cd8be61b72f6fef56bff41b9e7552b04c41535b56afdb8e5e877b53893` e deixou produção no ID promovido. Após a demonstração, a versão atual voltou a staging. [Rollback](https://github.com/KamillyFer-8/lacrei-health-api/actions/runs/47872621464)
 - A verificação HTTPS externa confirmou saúde e Swagger em staging e produção. O teste funcional em staging emitiu e renovou JWT, criou profissional e consulta fictícios, verificou o filtro e validou o split pendente. Os dados do teste foram removidos.
+
+## Riscos da topologia EC2 compartilhada
+
+Os projetos Compose separam containers, redes, bancos, volumes e credenciais. Caddy publica HTTPS e restringe o encaminhamento aos serviços da API. Essa separação lógica usa a mesma instância, kernel, disco e ponto de entrada. A tabela considera tanto a implantação demonstrativa validada quanto os limites desse desenho.
+
+| Risco | Mitigação existente | Risco residual | Redução com ECS/Fargate e RDS |
+| --- | --- | --- | --- |
+| Falha da instância, disco ou proxy | Health checks da aplicação e do banco, política de reinício e smoke test | Falha do host, da zona ou do proxy afeta ambos os ambientes | Serviços separados e produção distribuída em zonas quando necessário, com ALB e RDS Multi-AZ se o objetivo de disponibilidade justificar |
+| Competição por recursos | Bancos e volumes separados e rotação de logs | Staging ainda pode pressionar CPU, RAM, I/O e espaço em disco de produção | CPU e memória reservadas por tarefa, bancos independentes e capacidade medida por ambiente |
+| Limites de isolamento de containers | Redes dedicadas, portas internas e credenciais distintas | Kernel, daemon Docker e acesso administrativo compartilhados | Tarefas Fargate, sub-redes e Security Groups dedicados, com VPCs separadas |
+| Comprometimento do host | SSH limitado ao IP autorizado, IMDSv2, EBS criptografado e runner desvinculado do repositório público | Acesso privilegiado à EC2 pode atingir os dois ambientes e suas credenciais | IAM por serviço e ambiente, segredos e rede separados. Comprometimento da API ainda pode afetar os dados que ela acessa |
+| Perda ou corrupção de dados | Volumes persistentes e procedimentos de backup descritos | Volume não substitui backup independente. O rollback da imagem não restaura o PostgreSQL | Backups automáticos, restauração pontual e testes periódicos de recuperação. RPO e RTO dependem de requisitos futuros |
+| Manutenção e disponibilidade | Release com verificação de saúde e restauração da imagem anterior | Reinicialização ou manutenção do host pode interromper os dois ambientes | Tarefas replicadas e substituíveis em produção, manutenção gerenciada e alarmes. Falhas de aplicação e dependências ainda exigem resposta operacional |
+
+## Proposta de evolução para ECS/Fargate e RDS
+
+Proposta de arquitetura. A demonstração continua na EC2. Nenhum componente abaixo foi provisionado.
+
+```mermaid
+flowchart LR
+    Client["Cliente"]
+    GitHub["GitHub Actions"] -->|"OIDC e roles por ambiente"| ECR["ECR: imagem por commit e digest"]
+    subgraph Stage["VPC staging"]
+        AS["ALB HTTPS · sub-redes públicas"] --> FS["ECS/Fargate · sub-redes privadas"]
+        FS -->|"PostgreSQL com TLS"| RS[("RDS PostgreSQL staging")]
+    end
+    subgraph Prod["VPC produção"]
+        AP["ALB HTTPS · sub-redes públicas"] --> FP["ECS/Fargate · sub-redes privadas"]
+        FP -->|"PostgreSQL com TLS"| RP[("RDS PostgreSQL produção")]
+    end
+    Client --> AS
+    Client --> AP
+    ECR --> FS
+    ECR --> FP
+    FS & FP --> CW["CloudWatch: logs, métricas e alarmes"]
+    SM["Secrets Manager · segredos por ambiente"] --> FS & FP
+    FP -.->|"HTTPS por saída controlada, se adotado"| External["API externa"]
+```
+
+- **Computação e isolamento.** Reutilizar a imagem Docker com Gunicorn em dois serviços ECS/Fargate. Manter VPCs, sub-redes, serviços, instâncias RDS, identidades e configuração separados. Em staging, uma tarefa e RDS Single-AZ podem bastar para validação. Em produção, avaliar tarefas em mais de uma zona e RDS Multi-AZ a partir de disponibilidade, carga medida e orçamento.
+- **Rede e IAM.** Terminar TLS no ALB com ACM e encaminhar apenas ao Security Group das tarefas. Permitir PostgreSQL no Security Group do RDS somente a partir da API e da tarefa de migração. Configurar o endpoint RDS do ambiente como host e usar TLS com validação do hostname e da CA do RDS. Usar segredos distintos no Secrets Manager e separar a role de execução (ECR, logs e segredos injetados) da role da aplicação. Em tarefas sem IP público, prever endpoints privados do ECR, S3, CloudWatch e Secrets Manager conforme os serviços usados ou saída NAT controlada. Uma futura API externa, como Asaas, exige saída HTTPS própria. O mock atual funciona sem ela.
+- **Entrega.** Usar GitHub Actions hospedado e credenciais temporárias via OIDC. Restringir a confiança por repositório e branch ou ambiente GitHub. Separar permissões de push no ECR, atualização ECS e `iam:PassRole` para as roles estritamente necessárias. Após CI, publicar a imagem versionada pelo commit e gravar seu digest. Atualizar staging primeiro e promover o mesmo digest para produção mediante aprovação.
+- **Operação.** Usar `/health/` no target group, ajustar o tempo de estabilização e monitorar 5xx, latência, tarefas saudáveis, CPU/memória e conexões/armazenamento RDS no CloudWatch. Definir escalabilidade e retenção com dados reais. Configurar backups automáticos, testar restauração pontual em instância isolada e validar RPO/RTO antes de produzir compromissos operacionais.
+- **Migração e rollback.** Inventariar versões, extensões e tamanho dos bancos. Ensaiar `pg_dump`/`pg_restore` com procedimento compatível com a versão de origem para cada ambiente e validar contagens, vínculos, permissões e isolamento. Pausar escritas na janela de corte e executar `manage.py migrate` uma vez em tarefa ECS avulsa do digest candidato, com role e credencial de migração próprias. Rodar smoke tests em staging e promover o digest validado. Para rollback de aplicação, selecionar a revisão anterior apenas se compatível com o schema e com os controles de autorização. O circuit breaker pode sinalizar falhas de implantação e restaurar revisões elegíveis, mas não reverte dados nem migrations. Recuperação do banco exige decisão própria e teste de restauração.
+- **Custos.** Dimensionar vCPU/memória de Fargate, horas e capacidade do ALB, instâncias e armazenamento RDS, backups, ECR, logs do CloudWatch, Secrets Manager e saída de rede. NAT, endpoints privados e tráfego também entram na estimativa. Staging pode ter menor capacidade e retenção. Produção pode justificar redundância e retenção maior conforme metas operacionais. A estimativa depende de região, tráfego, disponibilidade e retenção definidos futuramente.
+
+[Redes Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html) · [ALB no ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html) · [Restauração pontual no RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_PIT.html) · [Circuit breaker do ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html) · [OIDC com AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [Preços Fargate](https://aws.amazon.com/fargate/pricing/) · [Preços RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/pricing/)
+
+### Corte seguro da versão com isolamento por proprietário
+
+O deploy atual já executa migrations antes de ativar a imagem. O smoke test existente verifica disponibilidade, documentação e rejeição sem JWT. A validação de isolamento exige adicionalmente testar dois usuários autenticados em staging. Antes de uma futura publicação autorizada, preparar e testar a restauração do backup em ambiente isolado, colocar a API em manutenção no proxy, aplicar a migration e validar o bloqueio dos registros legados sem proprietário. Só reabrir o tráfego após os testes autenticados. Atribuições de propriedade exigem verificação administrativa de cada registro.
+
+O script legado pode restaurar automaticamente a imagem anterior se a ativação falhar. Na primeira transição, manter o bloqueio no proxy inclusive durante essa recuperação. Uma imagem anterior à correção continua compatível com a coluna nullable, mas volta a expor registros entre usuários. Prefira manter a API em manutenção e corrigir a versão atual ou recuperar uma imagem que já aplique a política e seja compatível com o schema. Valide restauração de backup separadamente e considere gravações posteriores ao backup antes de usá-lo.

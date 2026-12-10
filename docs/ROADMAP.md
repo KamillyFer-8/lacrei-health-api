@@ -4,8 +4,7 @@
 
 | Verificação | Estado | Evidência |
 | --- | --- | --- |
-| Windows e capacidade | Verificado | Windows 11 Home Single Language 64 bits, 26H2 (build 26300), 7,74 GiB de RAM utilizável, 0,83 GiB livre na medição e 16,5 GiB livres em C:. |
-| Virtualização e WSL 2 | Validado | As propriedades CIM retornaram `False` para virtualização e SLAT. O teste funcional `wsl -d Ubuntu -- uname -m` retornou `x86_64` com Ubuntu registrado em WSL 2 (2.7.11.0). |
+| WSL 2 | Validado | O Ubuntu iniciou em WSL 2 e executou os comandos de validação local. |
 | Git | Validado | `git --version` retornou 2.55.0.windows.4. A pasta inicial estava vazia e sem repositório Git. |
 | Python | Validado | `python --version` retornou 3.13.3. |
 | Poetry | Validado | Instalado no perfil com `uv tool install --python 3.13 --default-index https://pypi.org/simple poetry`. O executável retornou 2.5.2. |
@@ -88,9 +87,11 @@ flowchart LR
 
 ```mermaid
 erDiagram
+    AUTH_USER |o--o{ HEALTH_PROFESSIONAL : controla
     HEALTH_PROFESSIONAL ||--o{ APPOINTMENT : atende
     HEALTH_PROFESSIONAL {
         bigint id PK
+        int owner_id FK
         string social_name
         string profession
         string address
@@ -107,7 +108,7 @@ Os módulos `professionals` e `appointments` terão ViewSets e serializers próp
 
 Os testes de contrato usam APITestCase com PostgreSQL. A demonstração Asaas usa dados sintéticos. O CI valida lint, testes e imagem. A imagem aprovada em staging é promovida para produção e a anterior é mantida para rollback.
 
-## Auditoria local
+## Auditoria local da entrega original
 
 - `poetry check --lock`, `ruff check .`, `ruff format --check .`, `manage.py makemigrations --check --dry-run` e `manage.py migrate --noinput` concluíram com sucesso.
 - `coverage run manage.py test` executou 24 testes com PostgreSQL. `coverage report --fail-under=70` retornou 98% (257 de 263 instruções).
@@ -117,8 +118,25 @@ Os testes de contrato usam APITestCase com PostgreSQL. A demonstração Asaas us
 - O actionlint validou os dois workflows localmente, com o rótulo personalizado do runner declarado em `.github/actionlint.yaml`.
 - A primeira execução do CI passou no repositório privado, com o bloqueio de excedentes do GitHub Actions em US$ 0,00. O deploy estava desativado nessa execução inicial.
 
-## Auditoria AWS
+## Auditoria AWS da entrega original
 
 - Staging e produção demonstrativa foram publicados via Caddy na EC2 em São Paulo. O Actions fez upload da imagem do CI, ativou staging e promoveu o mesmo ID para produção.
 - O rollback manual do Actions restaurou a imagem anterior somente em staging. Os IDs dos dois containers foram verificados via SSH autenticado.
 - A configuração foi criada no Free Account Plan com créditos, sem upgrade ou contratação de serviços pagos. A janela demonstrativa termina em 21/12/2026.
+
+## Aprimoramentos técnicos
+
+| Critério | Evidência desta revisão |
+| --- | --- |
+| 1. Autorização em nível de objeto | Os querysets, a permissão `IsOwner` e o serializer de consultas aplicam o escopo da conta. Pagamentos usam a mesma regra da consulta. |
+| 2. Autenticação JWT real | APITestCase obtém o JWT pelo endpoint, envia o Bearer nas requisições e cobre emissão, rejeição, renovação e expiração. |
+| 3. Evolução de AWS e isolamento | [Proposta de ECS/Fargate e RDS](DEPLOYMENT.md#proposta-de-evolução-para-ecsfargate-e-rds) com rede, IAM, CI/CD, disponibilidade, migração e estimativa dos componentes de custo. |
+| 4. Limitações e integração real Asaas | [Limitações e proposta](ASAAS.md#limitações-do-mock) com modelo local, fluxo de cobrança, webhooks e reconciliação. O mock continua ativo. |
+| 5. Bloqueio de acessos indevidos | Os testes com duas contas exercitam listas, detalhes, mutações, filtros, pagamento, mass assignment do campo `owner`, registros legados e contas privilegiadas. |
+| 6. Riscos da EC2 compartilhada | [Matriz de riscos](DEPLOYMENT.md#riscos-da-topologia-ec2-compartilhada) distingue isolamento lógico de infraestrutura separada e registra mitigações e riscos residuais. |
+
+A linha de base local confirmou 24 testes e 98% de cobertura. A versão aprimorada passou com 35 testes e 98% em PostgreSQL, além de validar o lock, o Ruff e a consistência das migrations. A comparação dos schemas OpenAPI antes e depois foi idêntica. O teste de migração confirma que registros antigos preservam os vínculos e permanecem sem proprietário.
+
+O Compose construiu a imagem e aplicou a migration em PostgreSQL 17. O smoke test local retornou HTTP 200 para saúde, schema e Swagger e HTTP 401 para a rota de profissionais sem JWT. Em staging local, `release.sh` ativou duas imagens que continham a correção e restaurou o ID da primeira. Os mesmos smoke tests passaram após o rollback.
+
+As verificações remotas acima registram a entrega original. A revisão de autorização ainda está local. O deploy automático continua pausado e o runner privilegiado permanece desvinculado.

@@ -41,6 +41,16 @@ class SecurityTests(APITestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh.json()['access']}")
         self.assertEqual(self.client.get(self.list_url).status_code, 200)
 
+    def test_invalid_credentials_do_not_issue_a_token(self):
+        response = self.client.post(
+            reverse("token_obtain_pair"),
+            {"username": self.user.username, "password": "incorrect-test-password"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertNotIn("access", response.json())
+        self.assertNotIn("refresh", response.json())
+
     @override_settings(CORS_ALLOWED_ORIGINS=["https://client.example.test"])
     def test_cors_preflight_allowlist(self):
         for origin, expected in (

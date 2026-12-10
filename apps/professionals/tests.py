@@ -14,9 +14,10 @@ PROFESSIONAL = {
 
 class ProfessionalTests(APITestCase):
     def setUp(self):
-        self.client.force_authenticate(get_user_model()(pk=1))
+        user = get_user_model().objects.create_user("professional-test")
+        self.client.force_authenticate(user)
         self.list_url = reverse("healthprofessional-list")
-        self.professional = HealthProfessional.objects.create(**PROFESSIONAL)
+        self.professional = HealthProfessional.objects.create(owner=user, **PROFESSIONAL)
         self.detail_url = reverse("healthprofessional-detail", args=[self.professional.pk])
 
     def test_create_preserves_accents_and_trims(self):

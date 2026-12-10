@@ -13,9 +13,10 @@ SCHEDULED_AT = "2026-12-08T14:00:00Z"
 
 class AppointmentTests(APITestCase):
     def setUp(self):
-        self.client.force_authenticate(get_user_model()(pk=1))
-        self.professional = HealthProfessional.objects.create(**PROFESSIONAL)
-        self.other = HealthProfessional.objects.create(**PROFESSIONAL)
+        user = get_user_model().objects.create_user("appointment-test")
+        self.client.force_authenticate(user)
+        self.professional = HealthProfessional.objects.create(owner=user, **PROFESSIONAL)
+        self.other = HealthProfessional.objects.create(owner=user, **PROFESSIONAL)
         self.appointment = Appointment.objects.create(
             professional=self.professional, scheduled_at=datetime(2026, 12, 8, 14, tzinfo=UTC)
         )
